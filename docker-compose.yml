@@ -1,0 +1,52 @@
+
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: resource-management-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: resource_management
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin@2717
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d
+    networks:
+      - resource-management-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d resource_management"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: resource-management-redis
+    restart: unless-stopped
+    command: redis-server --requirepass admin@2717
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - resource-management-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  resource-management-network:
+    driver: bridge
